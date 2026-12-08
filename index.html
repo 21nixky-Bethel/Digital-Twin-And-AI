@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lab 03 • Floor 6 Interactive 3D Digital Twin (Standalone)</title>
+    <style>
+      :root {
+        --bg-page: #060a14;
+        --bg-panel: #0d1424;
+        --bg-card: #111a2e;
+        --bg-btn: #19243b;
+        --bg-btn-hover: #22304d;
+        --border: rgba(148, 163, 184, 0.16);
+        --border-accent: rgba(45, 212, 191, 0.45);
+        --accent: #14b8a6;
+        --accent-bright: #2dd4bf;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+        --font-sans: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg-page);
+        color: var(--text-main);
+        font-family: var(--font-sans);
+        overflow: hidden;
+      }
+
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        padding: 12px 16px 14px;
+        gap: 12px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 10px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-left,
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .lab-tag {
+        color: var(--accent-bright);
+        font-weight: 600;
+      }
+
+      .dot {
+        opacity: 0.45;
+      }
+
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 14px;
+      }
+
+      .control-panel {
+        background: var(--bg-panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow-y: auto;
+      }
+
+      .badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--accent-bright);
+        background: rgba(20, 184, 166, 0.12);
+        border: 1px solid rgba(45, 212, 191, 0.35);
+        border-radius: 6px;
+        padding: 4px 8px;
+        margin-bottom: 8px;
+      }
+
+      .panel-header h1 {
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.25;
+        margin-bottom: 8px;
+      }
+
+      .subtitle {
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+
+      .control-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+      }
+
+      .section-label {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+      }
+
+      .spaced {
+        margin-top: 14px;
+      }
+
+      .btn-grid {
+        display: grid;
+        gap: 8px;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .focus-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--bg-btn);
+        color: var(--text-main);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .btn:hover {
+        background: var(--bg-btn-hover);
+        border-color: rgba(148, 163, 184, 0.35);
+      }
+
+      .btn.active {
+        background: var(--accent);
+        border-color: var(--accent-bright);
+        color: #042f2e;
+      }
+
+      .focus-btn.active {
+        background: rgba(20, 184, 166, 0.16);
+        border-color: var(--accent-bright);
+        color: var(--accent-bright);
+      }
+
+      .slider-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        margin-bottom: 6px;
+      }
+
+      .slider-header .section-label {
+        margin-bottom: 0;
+      }
+
+      .telemetry-value {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--accent-bright);
+        font-weight: 600;
+      }
+
+      .slider {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .slider-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        color: var(--text-muted);
+      }
+
+      .inspector-card {
+        margin-top: auto;
+      }
+
+      .inspector-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .inspector-label {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+
+      .inspector-name {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent-bright);
+        text-align: right;
+        word-break: break-word;
+      }
+
+      .inspector-meta {
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--text-muted);
+      }
+
+      .viewport-wrap {
+        position: relative;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 45%, #162238 0%, #090f1d 100%);
+      }
+
+      #twin-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      .hud-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .spatial-label {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: translate(-50%, -100%);
+        background: rgba(9, 15, 29, 0.86);
+        border: 1px solid var(--border-accent);
+        border-radius: 7px;
+        padding: 4px 9px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-main);
+        white-space: nowrap;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(6px);
+        transition: opacity 0.15s ease;
+      }
+
+      .spatial-label .lbl-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent-bright);
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+
+      .spatial-label::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -6px;
+        transform: translateX(-50%);
+        border-left: 5px solid transparent;
+        border-right: 5px solid transparent;
+        border-top: 6px solid var(--border-accent);
+      }
+
+      .loading-banner {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(13, 20, 36, 0.94);
+        border: 1px solid var(--border-accent);
+        border-radius: 12px;
+        padding: 16px 20px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--accent-bright);
+        text-align: center;
+        max-width: 360px;
+      }
+
+      .loading-banner.hidden {
+        display: none;
+      }
+
+      .file-fallback {
+        margin-top: 10px;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        color: var(--text-muted);
+        font-size: 11px;
+      }
+
+      .file-fallback.visible {
+        display: flex;
+      }
+
+      .viewport-footer-pill {
+        position: absolute;
+        left: 14px;
+        bottom: 14px;
+        background: rgba(9, 15, 29, 0.84);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      @media (max-width: 960px) {
+        html,
+        body {
+          overflow: auto;
+        }
+
+        .app-shell {
+          height: auto;
+          min-height: 100vh;
+        }
+
+        .workspace {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 62vh;
+        }
+      }
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="course-code">010123219 DIGITAL TWIN AND AI</span>
+          <span class="dot">•</span>
+          <span class="lab-tag">LAB 03 INTERACTIVE TWIN</span>
+        </div>
+        <div class="topbar-right">
+          <span>Week 03</span>
+          <span class="dot">•</span>
+          <span>Single HTML + Three.js</span>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="control-panel">
+          <div class="panel-header">
+            <span class="badge">FLOOR 6 DIGITAL TWIN</span>
+            <h1>Academic Wing 601–619</h1>
+            <p class="subtitle">
+              IBL lighting, Box3-calibrated 2.0m twin assembly, Perspective/Isometric camera,
+              hinged door THREE.Group joints, &lt;5px drag-guarded raycasting, and live spatial HUD.
+            </p>
+          </div>
+
+          <section class="control-card">
+            <div class="section-label">1. CAMERA MODE</div>
+            <div class="btn-grid two-col">
+              <button id="btn-cam-persp" class="btn active" type="button">Perspective</button>
+              <button id="btn-cam-iso" class="btn" type="button">Isometric</button>
+            </div>
+
+            <div class="section-label spaced">2. LERP CAMERA FOCUS</div>
+            <div class="btn-grid focus-grid">
+              <button class="btn focus-btn active" data-focus="all" type="button">All</button>
+              <button class="btn focus-btn" data-focus="east" type="button">East Wing</button>
+              <button class="btn focus-btn" data-focus="room603" type="button">Room 603</button>
+              <button class="btn focus-btn" data-focus="northCore" type="button">North Core</button>
+              <button class="btn focus-btn" data-focus="southCore" type="button">South Core</button>
+            </div>
+
+            <div class="slider-header">
+              <span class="section-label">3. TELEMETRY &amp; DOORS:</span>
+              <span id="telemetry-readout" class="telemetry-value">24.1°C • 36° Doors</span>
+            </div>
+            <input id="telemetry-slider" class="slider" type="range" min="0" max="100" value="42" />
+            <div class="slider-meta">
+              <span id="telemetry-power">HVAC: 42% (58 kW)</span>
+              <span id="telemetry-door-mode">Hinged Doors: Active</span>
+            </div>
+          </section>
+
+          <section class="control-card inspector-card">
+            <div class="inspector-row">
+              <span class="inspector-label">Selected Part:</span>
+              <span id="selected-part-name" class="inspector-name">Click any part</span>
+            </div>
+            <div id="selected-part-meta" class="inspector-meta">
+              Hint: Click a 3D component (drag &lt;5px) to inspect
+            </div>
+          </section>
+        </aside>
+
+        <main class="viewport-wrap">
+          <canvas id="twin-canvas"></canvas>
+          <div id="hud-overlay" class="hud-overlay"></div>
+          <div id="loading-banner" class="loading-banner">
+            <div id="loading-text">Loading floorplan_6f.glb &amp; calibrating to 2.0m...</div>
+            <div id="file-fallback" class="file-fallback">
+              <span>Opened via file:// or model path blocked. Select <code>floorplan_6f.glb</code> directly:</span>
+              <button id="btn-pick-glb" class="btn" type="button">Choose floorplan_6f.glb</button>
+              <input id="glb-file-input" type="file" accept=".glb,.gltf" hidden />
+            </div>
+          </div>
+          <div class="viewport-footer-pill">
+            Lab 03 Twin • Orbit + Raycast (&lt;5px) + Spatial UI
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+      // ---------------------------------------------------------------------------
+      // 01. Renderer, Scene & RoomEnvironment IBL Lighting Setup
+      // ---------------------------------------------------------------------------
+      const canvas = document.getElementById('twin-canvas');
+      const viewportWrap = canvas.parentElement;
+      const hudOverlay = document.getElementById('hud-overlay');
+      const loadingBanner = document.getElementById('loading-banner');
+      const loadingText = document.getElementById('loading-text');
+      const fileFallback = document.getElementById('file-fallback');
+      const btnPickGlb = document.getElementById('btn-pick-glb');
+      const glbFileInput = document.getElementById('glb-file-input');
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c1424);
+
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      const envRenderTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+      scene.environment = envRenderTarget.texture;
+      scene.environmentIntensity = 0.72;
+      roomEnv.dispose();
+      pmremGenerator.dispose();
+
+      const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.85);
+      keyLight.position.set(1.6, 2.4, 1.4);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.camera.near = 0.2;
+      keyLight.shadow.camera.far = 8.0;
+      const shadowBounds = 1.35;
+      keyLight.shadow.camera.left = -shadowBounds;
+      keyLight.shadow.camera.right = shadowBounds;
+      keyLight.shadow.camera.top = shadowBounds;
+      keyLight.shadow.camera.bottom = -shadowBounds;
+      keyLight.shadow.bias = -0.0004;
+      scene.add(keyLight);
+
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.45);
+      scene.add(hemiLight);
+
+      const gridHelper = new THREE.GridHelper(3.4, 24, 0x14b8a6, 0x23324d);
+      gridHelper.position.y = -0.001;
+      scene.add(gridHelper);
+
+      const shadowFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.0, 4.0),
+        new THREE.ShadowMaterial({ opacity: 0.35 })
+      );
+      shadowFloor.rotation.x = -Math.PI / 2;
+      shadowFloor.receiveShadow = true;
+      scene.add(shadowFloor);
+
+      // ---------------------------------------------------------------------------
+      // 02. Dual Camera Setup (Perspective + Isometric Orthographic)
+      // ---------------------------------------------------------------------------
+      const ORTHO_BASE_HEIGHT = 1.75;
+
+      const perspCamera = new THREE.PerspectiveCamera(40, 1, 0.02, 50);
+      perspCamera.position.set(1.05, 0.98, 1.45);
+
+      const orthoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.02, 50);
+      orthoCamera.position.set(1.2, 1.0, 1.2);
+      orthoCamera.zoom = 1.0;
+
+      let activeLerp = null;
+      let activeCamera = perspCamera;
+      let controls = createControls(activeCamera);
+
+      function createControls(cam) {
+        const ctrl = new OrbitControls(cam, renderer.domElement);
+        ctrl.enableDamping = true;
+        ctrl.dampingFactor = 0.08;
+        ctrl.maxPolarAngle = Math.PI * 0.485;
+        ctrl.minDistance = 0.22;
+        ctrl.maxDistance = 6.5;
+        ctrl.minZoom = 0.45;
+        ctrl.maxZoom = 7.5;
+        ctrl.addEventListener('start', () => {
+          activeLerp = null;
+        });
+        return ctrl;
+      }
+
+      function updateSizes() {
+        const width = Math.max(1, viewportWrap.clientWidth);
+        const height = Math.max(1, viewportWrap.clientHeight);
+        const aspect = width / height;
+
+        renderer.setSize(width, height, false);
+
+        perspCamera.aspect = aspect;
+        perspCamera.updateProjectionMatrix();
+
+        orthoCamera.left = (-ORTHO_BASE_HEIGHT * aspect) / 2;
+        orthoCamera.right = (ORTHO_BASE_HEIGHT * aspect) / 2;
+        orthoCamera.top = ORTHO_BASE_HEIGHT / 2;
+        orthoCamera.bottom = -ORTHO_BASE_HEIGHT / 2;
+        orthoCamera.updateProjectionMatrix();
+      }
+
+      window.addEventListener('resize', updateSizes);
+      updateSizes();
+
+      // ---------------------------------------------------------------------------
+      // 03. Load, Calibrate to 2.0m via Box3, and Articulate via THREE.Group Joints
+      // ---------------------------------------------------------------------------
+      const twinRoot = new THREE.Group();
+      twinRoot.name = 'Floor6_Twin_Root';
+      scene.add(twinRoot);
+
+      const doorJoints = [];
+      const telemetryAnchors = [];
+      const partLookup = new Map();
+
+      const PART_CATEGORIES = [
+        { match: 'Kinetic_Door', category: 'Interior Hinged Door (THREE.Group Joint)' },
+        { match: 'Kinetic_Core_Door', category: 'Core / Restroom Hinged Door (THREE.Group Joint)' },
+        { match: 'Kinetic_Louver', category: 'Facade Solar Shading Blade' },
+        { match: 'Facade_Louver', category: 'Facade Shading Carrier' },
+        { match: 'Furniture_Projector', category: 'AV Presentation System' },
+        { match: 'Furniture_Projection_Screen', category: 'AV Projection Screen' },
+        { match: 'Furniture_Tables', category: 'Classroom / Office Desks' },
+        { match: 'Furniture_Chairs', category: 'Seating Array' },
+        { match: 'Core_Restroom', category: 'Restroom Core & Plumbing Fixtures' },
+        { match: 'Core_Stair', category: 'Vertical Circulation Stairwell' },
+        { match: 'Core_', category: 'Service Core Enclosure' },
+        { match: 'Structural_Columns', category: 'RC Grid Structural Columns' },
+        { match: 'Walls_Exterior', category: 'Exterior Envelope Wall' },
+        { match: 'Walls_Interior', category: 'Interior Partition Wall' },
+        { match: 'Exterior_Glazing', category: 'Facade Curtain Glazing' },
+        { match: 'Door_Window', category: 'Aluminum Frames & Mullions' },
+        { match: 'Interior_Doors', category: 'Room Entrance Doors' },
+        { match: 'Floor_', category: 'Architectural Floor Finish' },
+        { match: 'Slab', category: 'Reinforced Concrete Slab' },
+        { match: 'Room_', category: 'Room Tag Marker' },
+      ];
+
+      function classifyPart(name) {
+        for (const entry of PART_CATEGORIES) {
+          if (name.includes(entry.match)) return entry.category;
+        }
+        return 'Building Component';
+      }
+
+      function formatPartLabel(rawName) {
+        return rawName
+          .replace(/_Mesh$/i, '')
+          .replace(/_Curve$/i, '')
+          .replace(/_[PN]$/i, '')
+          .replace(/_/g, ' ');
+      }
+
+      function buildDoorJoints(modelRoot) {
+        const doors = [];
+        modelRoot.traverse((child) => {
+          if (
+            child.isObject3D &&
+            (child.name.startsWith('Kinetic_Door_') || child.name.startsWith('Kinetic_Core_Door_'))
+          ) {
+            doors.push(child);
+          }
+        });
+
+        doors.forEach((door, idx) => {
+          const parent = door.parent;
+          if (!parent) return;
+
+          // Wrap each door leaf in a dedicated THREE.Group pivot joint at its hinge origin
+          const joint = new THREE.Group();
+          joint.name = `Joint_${door.name}`;
+          joint.position.copy(door.position);
+          joint.quaternion.copy(door.quaternion);
+          joint.scale.copy(door.scale);
+
+          parent.add(joint);
+          joint.add(door);
+          door.position.set(0, 0, 0);
+          door.rotation.set(0, 0, 0);
+          door.scale.set(1, 1, 1);
+
+          const swingDir = door.name.endsWith('_N') ? -1 : 1;
+          doorJoints.push({
+            joint,
+            baseQuat: joint.quaternion.clone(),
+            swingDir,
+            phase: idx * 0.22,
+          });
+        });
+      }
+
+      function createTelemetryLabel(id, anchorPos, textFn) {
+        const anchor = new THREE.Object3D();
+        anchor.position.copy(anchorPos);
+        scene.add(anchor);
+
+        const el = document.createElement('div');
+        el.className = 'spatial-label';
+        el.innerHTML = `<span class="lbl-dot"></span><span class="lbl-text"></span>`;
+        hudOverlay.appendChild(el);
+
+        telemetryAnchors.push({
+          id,
+          anchor,
+          el,
+          textEl: el.querySelector('.lbl-text'),
+          textFn,
+        });
+      }
+
+      function setupLoadedModel(gltf) {
+        const model = gltf.scene;
+
+        const rawBox = new THREE.Box3().setFromObject(model);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z);
+        const normScale = maxDim > 0 ? 2.0 / maxDim : 1.0;
+
+        model.scale.setScalar(normScale);
+        model.updateMatrixWorld(true);
+
+        const fitBox = new THREE.Box3().setFromObject(model);
+        const fitCenter = fitBox.getCenter(new THREE.Vector3());
+        model.position.set(-fitCenter.x, -fitBox.min.y, -fitCenter.z);
+        model.updateMatrixWorld(true);
+
+        model.traverse((obj) => {
+          if (obj.isMesh) {
+            const isGlass = obj.material?.name?.includes('Mat_Glass');
+            obj.castShadow = !isGlass;
+            obj.receiveShadow = true;
+            partLookup.set(obj.uuid, {
+              name: formatPartLabel(obj.name || 'Unnamed Mesh'),
+              category: classifyPart(obj.name || ''),
+            });
+          }
+        });
+
+        twinRoot.add(model);
+        buildDoorJoints(model);
+
+        const finalBox = new THREE.Box3().setFromObject(twinRoot);
+        const size = finalBox.getSize(new THREE.Vector3());
+        const topY = finalBox.max.y + 0.03;
+
+        // Calibrate Room 603 anchor and Lerp Focus directly from Room_603 mesh bounds
+        let r603Pos = new THREE.Vector3(size.x * 0.30, topY, -size.z * 0.16);
+        const room603Obj = model.getObjectByName('Room_603');
+        if (room603Obj) {
+          const r603Box = new THREE.Box3().setFromObject(room603Obj);
+          const r603Center = r603Box.getCenter(new THREE.Vector3());
+          r603Pos.set(r603Center.x, topY, r603Center.z);
+          FOCUS_PRESETS.room603.target.set(r603Center.x, 0.03, r603Center.z);
+          FOCUS_PRESETS.room603.pos.set(r603Center.x + 0.14, 0.40, r603Center.z + 0.48);
+        }
+
+        createTelemetryLabel('room603', r603Pos, (load) => {
+          const temp = (21.5 + (load / 100) * 6.2).toFixed(1);
+          return `Room-603 • ${temp}°C • 12 Seats`;
+        });
+        createTelemetryLabel('eastWing', new THREE.Vector3(size.x * 0.41, topY, 0.0), (load) => {
+          const temp = (21.0 + (load / 100) * 5.8).toFixed(1);
+          return `East Wing (601–602) • ${temp}°C`;
+        });
+        createTelemetryLabel('northCore', new THREE.Vector3(-size.x * 0.32, topY + 0.01, -size.z * 0.36), (load) => {
+          const flow = Math.round(40 + load * 0.6);
+          return `North Core (WC/Stair) • ${flow}% Flow`;
+        });
+        createTelemetryLabel('southCore', new THREE.Vector3(size.x * 0.16, topY + 0.01, size.z * 0.36), (load) => {
+          const flow = Math.round(45 + load * 0.55);
+          return `South Core (WC/Stair) • ${flow}% Flow`;
+        });
+        createTelemetryLabel('doors', new THREE.Vector3(size.x * 0.08, topY, 0.01), (load) => {
+          const angle = Math.round((load / 100) * 85);
+          return `Articulated Doors • ${angle}° Open`;
+        });
+
+        loadingBanner.classList.add('hidden');
+        updateTelemetryUI();
+      }
+
+      const loader = new GLTFLoader();
+      loader.load(
+        './floorplan_6f.glb',
+        setupLoadedModel,
+        undefined,
+        () => {
+          loadingText.textContent = 'Could not auto-fetch ./floorplan_6f.glb';
+          fileFallback.classList.add('visible');
+        }
+      );
+
+      btnPickGlb.addEventListener('click', () => glbFileInput.click());
+      glbFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          loader.parse(ev.target.result, '', setupLoadedModel, (err) => {
+            loadingText.textContent = `Error parsing GLB: ${err.message || err}`;
+          });
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      // ---------------------------------------------------------------------------
+      // 04. Camera Switching, Lerp Focus & Telemetry Slider Controls
+      // ---------------------------------------------------------------------------
+      const btnCamPersp = document.getElementById('btn-cam-persp');
+      const btnCamIso = document.getElementById('btn-cam-iso');
+      const focusButtons = Array.from(document.querySelectorAll('.focus-btn'));
+      const telemetrySlider = document.getElementById('telemetry-slider');
+      const telemetryReadout = document.getElementById('telemetry-readout');
+      const telemetryPower = document.getElementById('telemetry-power');
+      const telemetryDoorMode = document.getElementById('telemetry-door-mode');
+
+      const FOCUS_PRESETS = {
+        all: { target: new THREE.Vector3(0.0, 0.03, 0.0), pos: new THREE.Vector3(1.05, 0.98, 1.45), isoZoom: 1.0 },
+        east: { target: new THREE.Vector3(0.76, 0.03, 0.0), pos: new THREE.Vector3(1.22, 0.44, 0.52), isoZoom: 2.35 },
+        room603: { target: new THREE.Vector3(0.60, 0.03, -0.10), pos: new THREE.Vector3(0.74, 0.40, 0.38), isoZoom: 2.85 },
+        northCore: { target: new THREE.Vector3(-0.62, 0.03, -0.17), pos: new THREE.Vector3(-0.82, 0.40, -0.52), isoZoom: 2.9 },
+        southCore: { target: new THREE.Vector3(0.31, 0.03, 0.18), pos: new THREE.Vector3(0.46, 0.42, 0.58), isoZoom: 2.75 },
+      };
+
+      let telemetryLoad = Number(telemetrySlider.value);
+
+      function setCameraMode(mode) {
+        const targetCam = mode === 'iso' ? orthoCamera : perspCamera;
+        if (targetCam === activeCamera) return;
+
+        const prevTarget = controls.target.clone();
+        const offset = activeCamera.position.clone().sub(prevTarget);
+        const dist = Math.max(0.35, offset.length());
+        const dir = offset.lengthSq() > 1e-6 ? offset.normalize() : new THREE.Vector3(0.6, 0.5, 0.8).normalize();
+        const fovFactor = 2 * Math.tan(THREE.MathUtils.degToRad(perspCamera.fov * 0.5));
+
+        if (mode === 'iso') {
+          orthoCamera.position.copy(prevTarget).addScaledVector(dir, 2.2);
+          orthoCamera.zoom = THREE.MathUtils.clamp(ORTHO_BASE_HEIGHT / (dist * fovFactor), 0.5, 6.0);
+          orthoCamera.updateProjectionMatrix();
+        } else {
+          const mappedDist = THREE.MathUtils.clamp(ORTHO_BASE_HEIGHT / (orthoCamera.zoom * fovFactor), 0.35, 4.5);
+          perspCamera.position.copy(prevTarget).addScaledVector(dir, mappedDist);
+          perspCamera.updateProjectionMatrix();
+        }
+
+        controls.dispose();
+        activeCamera = targetCam;
+        controls = createControls(activeCamera);
+        controls.target.copy(prevTarget);
+        controls.update();
+
+        btnCamPersp.classList.toggle('active', mode === 'persp');
+        btnCamIso.classList.toggle('active', mode === 'iso');
+      }
+
+      btnCamPersp.addEventListener('click', () => setCameraMode('persp'));
+      btnCamIso.addEventListener('click', () => setCameraMode('iso'));
+
+      focusButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = FOCUS_PRESETS[btn.dataset.focus];
+          if (!preset) return;
+
+          focusButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          activeLerp = {
+            target: preset.target.clone(),
+            pos: preset.pos.clone(),
+            isoZoom: preset.isoZoom,
+          };
+        });
+      });
+
+      function updateTelemetryUI() {
+        const temp = (21.5 + (telemetryLoad / 100) * 6.2).toFixed(1);
+        const angle = Math.round((telemetryLoad / 100) * 85);
+        const kw = Math.round(28 + telemetryLoad * 0.72);
+        telemetryReadout.textContent = `${temp}°C • ${angle}° Doors`;
+        telemetryPower.textContent = `HVAC: ${telemetryLoad}% (${kw} kW)`;
+        telemetryDoorMode.textContent =
+          telemetryLoad === 0
+            ? 'Doors: Closed (0°)'
+            : telemetryLoad > 75
+              ? 'Doors: Wide Open'
+              : 'Hinged Doors: Active';
+
+        for (const item of telemetryAnchors) {
+          item.textEl.textContent = item.textFn(telemetryLoad);
+        }
+      }
+
+      telemetrySlider.addEventListener('input', (e) => {
+        telemetryLoad = Number(e.target.value);
+        updateTelemetryUI();
+      });
+
+      // ---------------------------------------------------------------------------
+      // 05. <5px Drag-Guarded Raycast Picking & Highlight
+      // ---------------------------------------------------------------------------
+      const selectedPartName = document.getElementById('selected-part-name');
+      const selectedPartMeta = document.getElementById('selected-part-meta');
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let pointerDownPos = null;
+      let highlightedMesh = null;
+      let highlightedOriginalMat = null;
+
+      function clearSelectionHighlight() {
+        if (highlightedMesh && highlightedOriginalMat) {
+          if (highlightedMesh.material !== highlightedOriginalMat) {
+            const mats = Array.isArray(highlightedMesh.material)
+              ? highlightedMesh.material
+              : [highlightedMesh.material];
+            mats.forEach((m) => m?.dispose?.());
+          }
+          highlightedMesh.material = highlightedOriginalMat;
+        }
+        highlightedMesh = null;
+        highlightedOriginalMat = null;
+      }
+
+      function selectMesh(mesh) {
+        clearSelectionHighlight();
+
+        highlightedMesh = mesh;
+        highlightedOriginalMat = mesh.material;
+
+        const tintMaterial = (mat) => {
+          const cloned = mat.clone();
+          if ('emissive' in cloned) {
+            cloned.emissive = new THREE.Color(0x14b8a6);
+            cloned.emissiveIntensity = 0.45;
+          }
+          return cloned;
+        };
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map(tintMaterial)
+          : tintMaterial(mesh.material);
+
+        const info = partLookup.get(mesh.uuid) || {
+          name: formatPartLabel(mesh.name || 'Building Part'),
+          category: 'Building Component',
+        };
+        const box = new THREE.Box3().setFromObject(mesh);
+        const sz = box.getSize(new THREE.Vector3());
+
+        selectedPartName.textContent = info.name;
+        selectedPartMeta.textContent = `${info.category} • Bounds: ${sz.x.toFixed(2)}m × ${sz.y.toFixed(2)}m × ${sz.z.toFixed(2)}m`;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!pointerDownPos) return;
+        const dragDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        pointerDownPos = null;
+
+        if (dragDist >= 5) return;
+
+        const rect = canvas.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointerNDC, activeCamera);
+        const hits = raycaster.intersectObjects(twinRoot.children, true);
+        const meshHit = hits.find((h) => h.object && h.object.isMesh);
+
+        if (meshHit) {
+          selectMesh(meshHit.object);
+        } else {
+          clearSelectionHighlight();
+          selectedPartName.textContent = 'Click any part';
+          selectedPartMeta.textContent = 'Hint: Click a 3D component (drag <5px) to inspect';
+        }
+      });
+
+      // ---------------------------------------------------------------------------
+      // 06. Animation Loop (Joint Articulation, Lerp Camera, 3D->2D HUD Projection)
+      // ---------------------------------------------------------------------------
+      const clock = new THREE.Clock();
+      const projVec = new THREE.Vector3();
+      const UP_AXIS = new THREE.Vector3(0, 1, 0);
+      const deltaQuat = new THREE.Quaternion();
+
+      function updateSpatialHUD() {
+        const width = viewportWrap.clientWidth;
+        const height = viewportWrap.clientHeight;
+
+        for (const item of telemetryAnchors) {
+          item.anchor.getWorldPosition(projVec);
+          projVec.project(activeCamera);
+
+          const inFront = projVec.z >= -1 && projVec.z <= 1;
+          const x = (projVec.x * 0.5 + 0.5) * width;
+          const y = (-projVec.y * 0.5 + 0.5) * height;
+          const inBounds = x >= 40 && x <= width - 40 && y >= 28 && y <= height - 20;
+
+          if (!inFront || !inBounds) {
+            item.el.style.opacity = '0';
+            continue;
+          }
+
+          item.el.style.opacity = '1';
+          item.el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        // Articulate hinged doors around their THREE.Group pivot joints (0 deg closed -> 85 deg open)
+        const baseRad = THREE.MathUtils.degToRad((telemetryLoad / 100) * 85);
+        const waveAmp = telemetryLoad > 0 ? THREE.MathUtils.degToRad(18) : 0;
+        for (const entry of doorJoints) {
+          const swingAngle = THREE.MathUtils.clamp(
+            baseRad + Math.sin(t * 1.4 + entry.phase) * waveAmp,
+            0,
+            Math.PI * 0.48
+          );
+          deltaQuat.setFromAxisAngle(UP_AXIS, swingAngle * entry.swingDir);
+          entry.joint.quaternion.copy(entry.baseQuat).multiply(deltaQuat);
+        }
+
+        if (activeLerp) {
+          const lerpAlpha = 0.08;
+          controls.target.lerp(activeLerp.target, lerpAlpha);
+          activeCamera.position.lerp(activeLerp.pos, lerpAlpha);
+          if (activeCamera === orthoCamera) {
+            orthoCamera.zoom = THREE.MathUtils.lerp(orthoCamera.zoom, activeLerp.isoZoom, lerpAlpha);
+            orthoCamera.updateProjectionMatrix();
+          }
+
+          const donePos = activeCamera.position.distanceTo(activeLerp.pos) < 0.006;
+          const doneTarget = controls.target.distanceTo(activeLerp.target) < 0.006;
+          const doneZoom =
+            activeCamera !== orthoCamera ||
+            Math.abs(orthoCamera.zoom - activeLerp.isoZoom) < 0.01;
+          if (donePos && doneTarget && doneZoom) {
+            activeLerp = null;
+          }
+        }
+
+        controls.update();
+        updateSpatialHUD();
+        renderer.render(scene, activeCamera);
+      }
+
+      animate();
+    </script>
+  </body>
+</html>
